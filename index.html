@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Hidroponik</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+    <style>
+        :root {
+            --bg-color: #f0f2f5;
+            --card-bg: #ffffff;
+            --text-color: #34495e;
+            --text-secondary: #7f8c8d;
+            --border-color: #e0e0e0;
+            --shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            --color-max: #e74c3c; --color-min: #3498db; --color-avg: #2ecc71;
+        }
+        body { font-family: 'Inter', Arial, sans-serif; margin: 0; padding: 24px; background-color: var(--bg-color); color: var(--text-color); }
+        #container { max-width: 1000px; margin: auto; }
+        header { text-align: center; margin-bottom: 32px; }
+        header h1 { color: var(--text-color); font-weight: 700; font-size: 2.5rem; }
+        .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 24px; margin-bottom: 32px; }
+        .card { background: var(--card-bg); border-radius: 12px; box-shadow: var(--shadow); border: 1px solid var(--border-color); padding: 24px; transition: all 0.3s ease; }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1); }
+        .metric-card { display: flex; align-items: center; gap: 20px; }
+        .metric-card .icon { font-size: 2.5rem; padding: 18px; border-radius: 50%; color: #fff; }
+        .metric-card.card-max .icon { background-color: var(--color-max); }
+        .metric-card.card-min .icon { background-color: var(--color-min); }
+        .metric-card.card-avg .icon { background-color: var(--color-avg); }
+        .metric-card .content h3 { font-size: 1rem; color: var(--text-secondary); margin: 0 0 5px 0; font-weight: 500; }
+        .metric-card .content .value { font-size: 2.25rem; font-weight: 700; color: var(--text-color); line-height: 1.2; }
+        .detail-card h2 { font-size: 1.5rem; color: var(--text-color); border-bottom: 2px solid var(--border-color); padding-bottom: 10px; margin-bottom: 20px; }
+        pre { background-color: #fafafa; padding: 15px; border-radius: 8px; white-space: pre-wrap; word-wrap: break-word; font-family: 'Courier New', Courier, monospace; border: 1px solid #ddd; font-size: 0.9rem; }
+        .loading { font-style: italic; color: var(--text-secondary); }
+        footer { text-align: center; margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border-color); color: var(--text-secondary); font-size: 0.9rem; }
+        footer p { margin: 5px 0; }
+    </style>
+</head>
+<body>
+
+    <div id="container">
+        <header>
+            <h1><i class="fa-solid fa-leaf"></i> Dashboard Hidroponik</h1>
+        </header>
+
+        <div class="metric-grid">
+            <div class="card metric-card card-max">
+                <div class="icon"><i class="fa-solid fa-temperature-high"></i></div>
+                <div class="content">
+                    <h3>Suhu Maksimal</h3>
+                    <div id="suhumax" class="value loading">...</div>
+                </div>
+            </div>
+            <div class="card metric-card card-min">
+                <div class="icon"><i class="fa-solid fa-temperature-low"></i></div>
+                <div class="content">
+                    <h3>Suhu Minimal</h3>
+                    <div id="suhumin" class="value loading">...</div>
+                </div>
+            </div>
+            <div class="card metric-card card-avg">
+                <div class="icon"><i class="fa-solid fa-chart-line"></i></div>
+                <div class="content">
+                    <h3>Suhu Rata-rata</h3>
+                    <div id="suhurata" class="value loading">...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card detail-card">
+            <h2><i class="fa-solid fa-list-ul"></i> Detail Data (Saat Suhu Max)</h2>
+            <pre id="detail-max" class="loading">Memuat data...</pre>
+        </div>
+        
+        <br>
+        
+        <div class="card detail-card">
+            <h2><i class="fa-solid fa-calendar-days"></i> Bulan/Tahun (Saat Suhu Max)</h2>
+            <pre id="month-year" class="loading">Memuat data...</pre>
+        </div>
+        
+        <br>
+
+        <div class="card detail-card">
+            <h2><i class="fa-solid fa-code"></i> Data JSON Mentah (Raw)</h2>
+            <pre id="raw-json" class="loading">Memuat data...</pre>
+        </div>
+        
+    </div> <footer>
+        <p>Copyright &copy; 2025 - Pemrograman IoT</p>
+        <p>152023082 - Ridha Adi Purnomo</p>
+    </footer>
+
+    <script>
+        const API_URL = "/api/sensor_data"; 
+
+        async function fetchDataAndDisplay() {
+            try {
+                const response = await fetch(API_URL);
+                if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
+                
+                const data = await response.json();
+
+                document.querySelectorAll('.loading').forEach(el => el.classList.remove('loading'));
+
+                // --- Mengisi "Hasil Parsing" (Kartu Metrik) ---
+                document.getElementById('suhumax').textContent = `${data.suhumax} °C`;
+                document.getElementById('suhumin').textContent = `${data.suhumin} °C`;
+                document.getElementById('suhurata').textContent = `${data.suhurata.toFixed(2)} °C`; 
+
+                // --- Mengisi "Hasil Parsing" (Kartu Detail) ---
+                let detailHtml = '';
+                if (data.nilai_suhu_max_humid_max.length > 0) {
+                    data.nilai_suhu_max_humid_max.forEach(item => {
+                        detailHtml += 
+`ID: ${item.idx}
+  Suhu: ${item.suhun} °C
+  Humid: ${item.humid} %
+  Kecerahan: ${item.kecerahan} lux
+  Timestamp: ${item.timestamp}
+--------------------------------\n`;
+                    });
+                } else { detailHtml = "Tidak ada data."; }
+                document.getElementById('detail-max').textContent = detailHtml;
+
+                // --- Mengisi "Hasil Parsing" (KartL Bulan/Tahun) ---
+                let monthHtml = '';
+                if (data.month_year_max.length > 0) {
+                    data.month_year_max.forEach(item => { monthHtml += `- ${item.month_year}\n`; });
+                } else { monthHtml = "Tidak ada data."; }
+                document.getElementById('month-year').textContent = monthHtml;
+                
+                // --- Mengisi "Hasil data JSON yang didapat" (Kartu Raw)  ---
+                document.getElementById('raw-json').textContent = JSON.stringify(data, null, 2);
+
+            } catch (error) {
+                console.error("Error fetching data:", error);
+                document.getElementById('container').innerHTML = `<h1>Error</h1><p>${error.message}</p><p>Pastikan server backend.py Anda sudah berjalan.</p>`;
+            }
+        }
+        
+        fetchDataAndDisplay();
+    </script>
+
+</body>
+</html>
